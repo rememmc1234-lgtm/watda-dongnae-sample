@@ -149,23 +149,12 @@
     if (panel) panel.scrollTop = 0;
     const focusTarget = modal.querySelector("[data-autofocus]") || modal.querySelector(".modal__close");
     if (focusTarget) setTimeout(() => focusTarget.focus({ preventScroll: true }), 40);
-    if (id === "reserve") scrollActiveDateIntoView();
   }
   function closeModal(modal) {
     if (!modal || modal.hidden) return;
     modal.hidden = true;
     if (!$$(".modal:not([hidden])").length) document.body.classList.remove("is-locked");
     if (lastFocus && typeof lastFocus.focus === "function") lastFocus.focus({ preventScroll: true });
-    if (modal.id === "reserveModal") resetReserveView();
-  }
-
-  function resetReserveView() {
-    const f = $("#reserveForm");
-    const d = $("#reserveDone");
-    const panel = f && f.closest(".modal__panel");
-    if (f) f.hidden = false;
-    if (d) d.hidden = true;
-    if (panel) panel.scrollTop = 0;
   }
 
   $$("[data-open]").forEach((btn) => {
@@ -209,185 +198,10 @@
   updateHappyHour();
   setInterval(updateHappyHour, 60000);
 
-  /* ---------- reservation ---------- */
-  const dateList = $("#dateList");
-  const slotList = $("#slotList");
-  const partyList = $("#partyList");
-  const form = $("#reserveForm");
-  const done = $("#reserveDone");
-  const state = { date: null, time: null, party: 2 };
-
-  function buildDates() {
-    if (!dateList) return;
-    const today = new Date();
-    const frag = document.createDocumentFragment();
-    for (let i = 0; i < 14; i += 1) {
-      const d = new Date(today.getFullYear(), today.getMonth(), today.getDate() + i);
-      const btn = document.createElement("button");
-      btn.type = "button";
-      btn.className = "date";
-      btn.dataset.date = d.toISOString().slice(0, 10);
-      btn.dataset.label = `${d.getMonth() + 1}월 ${d.getDate()}일 (${WEEK[d.getDay()]})`;
-      btn.setAttribute("role", "radio");
-      btn.setAttribute("aria-checked", "false");
-      btn.innerHTML =
-        `<span class="date__day">${i === 0 ? "오늘" : i === 1 ? "내일" : WEEK[d.getDay()] + "요일"}</span>` +
-        `<span class="date__num">${d.getDate()}</span>` +
-        `<span class="date__mon">${d.getMonth() + 1}월</span>`;
-      btn.addEventListener("click", () => selectDate(btn));
-      frag.appendChild(btn);
-    }
-    dateList.appendChild(frag);
-    selectDate(dateList.querySelector(".date"));
-  }
-
-  function selectDate(btn) {
-    if (!btn) return;
-    $$(".date", dateList).forEach((b) => {
-      const on = b === btn;
-      b.classList.toggle("is-active", on);
-      b.setAttribute("aria-checked", String(on));
-    });
-    state.date = btn.dataset.date;
-    state.dateLabel = btn.dataset.label;
-    // 오늘을 고른 경우 지난 시간대 비활성화
-    const todayStr = new Date().toISOString().slice(0, 10);
-    const nowMins = new Date().getHours() * 60 + new Date().getMinutes();
-    $$(".slot", slotList).forEach((s) => {
-      const t = s.dataset.time.split(":");
-      const slotMins = Number(t[0]) * 60 + Number(t[1]);
-      const off = state.date === todayStr && slotMins <= nowMins + 30;
-      s.classList.toggle("is-off", off);
-      s.disabled = off;
-      if (off && s.classList.contains("is-active")) {
-        s.classList.remove("is-active");
-        s.setAttribute("aria-checked", "false");
-        state.time = null;
-      }
-    });
-  }
-  function scrollActiveDateIntoView() {
-    const active = $(".date.is-active", dateList);
-    if (active && active.scrollIntoView) active.scrollIntoView({ block: "nearest", inline: "center" });
-  }
-
-  function buildSlots() {
-    if (!slotList) return;
-    const frag = document.createDocumentFragment();
-    for (let m = 16 * 60; m <= 23 * 60 + 30; m += 30) {
-      const h = String(Math.floor(m / 60)).padStart(2, "0");
-      const mi = String(m % 60).padStart(2, "0");
-      const label = `${h}:${mi}`;
-      const btn = document.createElement("button");
-      btn.type = "button";
-      btn.className = "slot";
-      btn.dataset.time = label;
-      btn.textContent = label;
-      btn.setAttribute("role", "radio");
-      btn.setAttribute("aria-checked", "false");
-      btn.addEventListener("click", () => selectSlot(btn));
-      frag.appendChild(btn);
-    }
-    slotList.appendChild(frag);
-    const defaultSlot = $('.slot[data-time="18:00"]', slotList) || $(".slot", slotList);
-    selectSlot(defaultSlot);
-  }
-
-  function selectSlot(btn) {
-    if (!btn || btn.disabled) return;
-    $$(".slot", slotList).forEach((b) => {
-      const on = b === btn;
-      b.classList.toggle("is-active", on);
-      b.setAttribute("aria-checked", String(on));
-    });
-    state.time = btn.dataset.time;
-  }
-
-  function buildParty() {
-    if (!partyList) return;
-    [2, 3, 4, 5, 6, 7, 8, 10].forEach((n) => {
-      const btn = document.createElement("button");
-      btn.type = "button";
-      btn.className = "party";
-      btn.dataset.party = String(n);
-      btn.textContent = n >= 10 ? "10명 이상" : `${n}명`;
-      btn.setAttribute("role", "radio");
-      btn.setAttribute("aria-checked", "false");
-      btn.addEventListener("click", () => {
-        $$(".party", partyList).forEach((b) => {
-          const on = b === btn;
-          b.classList.toggle("is-active", on);
-          b.setAttribute("aria-checked", String(on));
-        });
-        state.party = n;
-      });
-      partyList.appendChild(btn);
-    });
-    const first = partyList.querySelector(".party");
-    first.click();
-  }
-
-  buildDates();
-  buildSlots();
-  buildParty();
-
-  const phoneInput = $("#reservePhone");
-  if (phoneInput) {
-    phoneInput.addEventListener("input", () => {
-      const digits = phoneInput.value.replace(/\D/g, "").slice(0, 11);
-      let out = digits;
-      if (digits.length > 3 && digits.length <= 7) out = `${digits.slice(0, 3)}-${digits.slice(3)}`;
-      else if (digits.length > 7) out = `${digits.slice(0, 3)}-${digits.slice(3, digits.length - 4)}-${digits.slice(-4)}`;
-      phoneInput.value = out;
-    });
-  }
-
-  function fillSummary() {
-    const name = ($("#reserveName")?.value || "").trim();
-    const phone = ($("#reservePhone")?.value || "").trim();
-    const note = ($("#reserveNote")?.value || "").trim();
-    $("#sumDate").textContent = state.dateLabel || "-";
-    $("#sumTime").textContent = state.time ? `${state.time}${Number(state.time.slice(0, 2)) < 18 ? " · 해피아워" : ""}` : "-";
-    $("#sumParty").textContent = state.party >= 10 ? "10명 이상" : `${state.party}명`;
-    $("#sumName").textContent = name || "미입력";
-    $("#sumPhone").textContent = phone || "미입력";
-    $("#sumNoteRow").hidden = !note;
-    $("#sumNote").textContent = note;
-  }
-
-  if (form) {
-    form.addEventListener("submit", (e) => {
-      e.preventDefault();
-      if (!state.date || !state.time) {
-        toast("날짜와 시간을 선택해 주세요");
-        return;
-      }
-      const phone = ($("#reservePhone")?.value || "").replace(/\D/g, "");
-      if (phone && phone.length < 9) {
-        $("#reservePhone").classList.add("is-error");
-        $("#reservePhone").focus();
-        toast("연락처를 다시 확인해 주세요");
-        return;
-      }
-      fillSummary();
-      form.hidden = true;
-      done.hidden = false;
-      const panel = form.closest(".modal__panel");
-      if (panel) panel.scrollTop = 0;
-      done.scrollIntoView({ block: "nearest" });
-    });
-  }
-
-  $("#reserveAgain")?.addEventListener("click", () => {
-    done.hidden = true;
-    form.hidden = false;
-    $("#reserveName")?.focus();
-  });
-
-  /* ---------- demo actions ---------- */
-  $$("[data-demo=call]").forEach((btn) => {
-    btn.addEventListener("click", () => toast("시연 모드입니다. 실제 도입 시 매장 대표번호로 바로 연결됩니다.", 3200));
-  });
+  /* ---------- reservation: 네이버 예약으로 바로 연결 ---------- */
+  /* 날짜·시간·인원은 네이버 예약(booking.naver.com)에서 고른다.
+     이 페이지는 예약을 따로 받지 않으므로 이중 예약이 생기지 않는다.
+     링크·전화번호는 index.html 의 예약 모달에서 관리한다. */
 
   /* ---------- smooth anchor scroll with sticky offset ---------- */
   document.addEventListener("click", (e) => {

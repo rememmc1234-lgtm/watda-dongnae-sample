@@ -1163,6 +1163,38 @@ fieldset { margin: 0; padding: 0; border: 0; }
 .field--input input.is-error { border-color: var(--ember); background: #FFF7F4; }
 .reserve-demo { font-size: 0.72rem; color: var(--muted); text-align: center; line-height: 1.6; margin-top: -6px; }
 
+/* ---------- reservation handoff · 네이버 예약 연결 ---------- */
+.modal__panel--reserve { width: min(520px, 100%); }
+.modal__title em { font-style: normal; color: var(--ember-deep); }
+.handoff {
+  margin-top: 22px;
+  padding: 18px 18px 8px;
+  border-radius: 18px;
+  border: 1px solid rgba(20, 17, 15, 0.1);
+  background: linear-gradient(165deg, #FFFDFA, #F6EFE5);
+}
+.handoff__badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 7px 14px 7px 11px;
+  border-radius: 999px;
+  background: rgba(62, 142, 102, 0.13);
+  color: #2F7350;
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+.handoff__badge svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
+.handoff__list { margin: 10px 0 0; padding: 0; list-style: none; }
+.handoff__list li { padding: 12px 0; border-top: 1px solid rgba(20, 17, 15, 0.08); }
+.handoff__list li:first-child { border-top: 0; padding-top: 6px; }
+.handoff__list strong { display: block; font-size: 0.87rem; font-weight: 700; letter-spacing: -0.01em; }
+.handoff__list span { display: block; margin-top: 4px; font-size: 0.79rem; line-height: 1.65; color: var(--muted); }
+.handoff__actions { margin-top: 20px; display: flex; flex-direction: column; gap: 10px; }
+.handoff__actions .btn { justify-content: center; }
+.modal__panel--reserve .reserve-demo { margin-top: 14px; }
+
 /* done */
 .reserve-done { margin-top: 26px; display: flex; flex-direction: column; align-items: center; text-align: center; }
 .reserve-done[hidden] { display: none; }
